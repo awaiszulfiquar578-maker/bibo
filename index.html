@@ -67,6 +67,7 @@ function tickle(){
 $('belly').onpointermove=()=>{const n=Date.now();rub=n-last<300?rub+1:1;last=n;if(rub>8){rub=0;tickle()}};
 $('belly').onclick=tickle;
 $('bang').onclick=fall;
+let asked=0,count={};
 function reply(q){
  const s=q.toLowerCase();
  let m;
@@ -77,6 +78,13 @@ function reply(q){
  if(/^what('| i|’)?s the time|^what time is it/.test(s))return speak('It’s '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}));
  if(/^(hi|hello|salam)\W*$/.test(s))return speak('Hello friend!');
  if(/\b(dance|act)\b/.test(s))return tickle();
+ const day=new Date().toDateString(),wait=10000-(Date.now()-asked);
+ let used=count.day===day?count.n:0;
+ try{const c=JSON.parse(localStorage.getItem('awzibo'));if(c&&c.day===day)used=Math.max(used,c.n)}catch(e){}
+ if(used>=10)return speak('That’s enough questions for today. Please call the school office.');
+ if(wait>0)return speak('Please wait '+Math.ceil(wait/1000)+' seconds, then ask again.');
+ asked=Date.now();count={day,n:used+1};
+ try{localStorage.setItem('awzibo',JSON.stringify(count))}catch(e){}
  $('say').textContent='Thinking…';
  fetch('https://awzibo-brain.awaiszulfiquar578.workers.dev/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q})})
   .then(r=>r.json()).then(d=>speak(d.answer||'Sorry, I have no answer right now.'))
