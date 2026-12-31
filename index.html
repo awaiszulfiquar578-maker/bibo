@@ -74,10 +74,13 @@ function reply(q){
  if(/bang|shoot/.test(s))return fall();
  if(/tickle/.test(s))return tickle();
  if(m=s.match(/(-?[\d.]+)\s*([-+*\/x])\s*(-?[\d.]+)/)){const a=+m[1],b=+m[3];return speak('That’s '+({'+':a+b,'-':a-b,'*':a*b,x:a*b,'/':a/b})[m[2]])}
- if(/time/.test(s))return speak('It’s '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}));
- if(/\b(hi|hello|salam)\b/.test(s))return speak('Hello friend!');
- if(/dance|act/.test(s))return tickle();
- speak('My big AI brain isn’t connected yet. Try the time, 12 x 8, or dance.');
+ if(/^what('| i|’)?s the time|^what time is it/.test(s))return speak('It’s '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}));
+ if(/^(hi|hello|salam)\W*$/.test(s))return speak('Hello friend!');
+ if(/\b(dance|act)\b/.test(s))return tickle();
+ $('say').textContent='Thinking…';
+ fetch('https://awzibo-brain.awaiszulfiquar578.workers.dev/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q})})
+  .then(r=>r.json()).then(d=>speak(d.answer||'Sorry, I have no answer right now.'))
+  .catch(()=>speak('I can’t reach my brain. Check the internet and try again.'));
 }
 function send(){const v=$('text').value.trim();if(v){$('text').value='';reply(v)}}
 $('send').onclick=send;
