@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Bibo, your screen robot</title>
+<meta name="claude:search" content="A cute animated robot pet. Tickle its belly, knock it over with a finger-gun tap, and chat with it by typing or speaking. A desktop buddy or virtual pet demo on a mint and coral screen.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;--bg:#cdeee4;--ink:#163c46;--body:#fff;--accent:#ff6f59;--face:#163c46;--eye:#7df9d4;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10292f;--ink:#e2fff6;--body:#dcefee;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#10292f;--ink:#e2fff6;--body:#dcefee;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px ui-rounded,"Nunito",system-ui,sans-serif;text-align:center}
+main{max-width:460px;margin:auto;padding:16px}
+#say{min-height:3em;background:var(--body);color:#163c46;border-radius:20px;padding:12px}
+svg{width:min(100%,320px);overflow:visible;touch-action:none;cursor:pointer}
+#bot{transform-origin:100px 232px;transition:transform .45s cubic-bezier(.5,1.6,.5,1)}
+.fallen #bot{transform:rotate(88deg)}
+.giggle #bot{animation:g .15s linear 8}
+@keyframes g{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+.eye{transform-box:fill-box;transform-origin:center;animation:b 4s infinite}
+@keyframes b{95%{transform:scaleY(.1)}}
+#mouth{transform-box:fill-box;transform-origin:center}
+.talk #mouth{animation:t .25s infinite}
+@keyframes t{50%{transform:scaleY(2.4)}}
+button,input{font:inherit;border-radius:99px;border:2px solid var(--ink);padding:10px 14px}
+button{background:var(--accent);color:#163c46;cursor:pointer}
+input{background:var(--body);color:#163c46;flex:1;min-width:0}
+.row{display:flex;gap:8px;justify-content:center;margin-top:10px}
+</style></head><body><main>
+<p id="say" aria-live="polite">Hi, I’m Bibo! I have been made by Mr Engr Awais Zulfiqar. Rub my tummy, or say hello.</p>
+<svg id="svg" viewBox="0 0 200 240" role="img" aria-label="Bibo the robot">
+<g id="bot" stroke="#163c46" stroke-width="4" fill="var(--body)">
+<path d="M100 40V18"/><circle cx="100" cy="14" r="8" fill="var(--accent)"/>
+<rect x="68" y="196" width="24" height="36" rx="10"/><rect x="108" y="196" width="24" height="36" rx="10"/>
+<rect x="30" y="132" width="24" height="52" rx="12"/><rect x="146" y="132" width="24" height="52" rx="12"/>
+<rect id="belly" x="52" y="122" width="96" height="84" rx="34"/>
+<circle cx="100" cy="164" r="14" fill="var(--accent)"/>
+<rect x="34" y="38" width="132" height="92" rx="40"/>
+<rect x="50" y="52" width="100" height="64" rx="28" fill="var(--face)"/>
+<g stroke="none" fill="var(--eye)"><circle class="eye" cx="78" cy="78" r="9"/><circle class="eye" cx="122" cy="78" r="9"/><rect id="mouth" x="88" y="96" width="24" height="6" rx="3"/></g>
+</g></svg>
+<div class="row"><button id="bang">👉 Bang!</button><button id="mic">🎤 Talk to me</button></div>
+<div class="row"><input id="text" placeholder="Type to Bibo" aria-label="Message to Bibo"><button id="send">Send</button></div>
+<div class="row"><button id="cam">📷 Turn on camera</button></div>
+<p id="status" aria-live="polite"></p>
+<video id="video" muted playsinline style="width:160px;transform:scaleX(-1);border-radius:12px" hidden></video>
+<p>Made by Mr Engr Awais Zulfiqar</p>
+</main>
+<script>
+const $=id=>document.getElementById(id),svg=$('svg');
+let timer,rub=0,last=0;
+function speak(t){
+ $('say').textContent=t;
+ svg.classList.add('talk');
+ const stop=()=>svg.classList.remove('talk');
+ clearTimeout(timer);timer=setTimeout(stop,800+t.length*60);
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.pitch=1.7;speechSynthesis.speak(u)}catch(e){}
+}
+function fall(){
+ if(svg.classList.contains('fallen'))return;
+ svg.classList.add('fallen');speak('Aaah! You got me!');
+ setTimeout(()=>{svg.classList.remove('fallen');speak('Ha! Just acting.')},2500);
+}
+function tickle(){
+ if(svg.classList.contains('fallen')||svg.classList.contains('giggle'))return;
+ svg.classList.add('giggle');speak('Hee hee hee! That tickles!');
+ setTimeout(()=>svg.classList.remove('giggle'),1200);
+}
+$('belly').onpointermove=()=>{const n=Date.now();rub=n-last<300?rub+1:1;last=n;if(rub>8){rub=0;tickle()}};
+$('belly').onclick=tickle;
+$('bang').onclick=fall;
+function reply(q){
+ const s=q.toLowerCase();
+ let m;
+ if(/who.*(made|make|built|build|creat|program)|your (maker|creator|owner)|kis ?ne banaya/.test(s))return speak('I have been made by Mr Engr Awais Zulfiqar.');
+ if(/bang|shoot/.test(s))return fall();
+ if(/tickle/.test(s))return tickle();
+ if(m=s.match(/(-?[\d.]+)\s*([-+*\/x])\s*(-?[\d.]+)/)){const a=+m[1],b=+m[3];return speak('That’s '+({'+':a+b,'-':a-b,'*':a*b,x:a*b,'/':a/b})[m[2]])}
+ if(/time/.test(s))return speak('It’s '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}));
+ if(/\b(hi|hello|salam)\b/.test(s))return speak('Hello friend!');
+ if(/dance|act/.test(s))return tickle();
+ speak('My big AI brain isn’t connected yet. Try the time, 12 x 8, or dance.');
+}
+function send(){const v=$('text').value.trim();if(v){$('text').value='';reply(v)}}
+$('send').onclick=send;
+$('text').onkeydown=e=>{if(e.key==='Enter')send()};
+$('mic').onclick=()=>{
+ const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const no=()=>speak('I can’t hear you here. Please type instead.');
+ if(!R)return no();
+ try{const r=new R();r.onresult=e=>reply(e.results[0][0].transcript);r.onerror=no;r.start();$('say').textContent='Listening…'}catch(e){no()}
+};
+</script><script type="module">
+const $=id=>document.getElementById(id),video=$('video'),status=$('status');
+$('cam').onclick=async()=>{
+ $('cam').disabled=true;status.textContent='Starting camera…';
+ try{
+  const base='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  const {FilesetResolver,HandLandmarker}=await import(base+'/vision_bundle.mjs');
+  const files=await FilesetResolver.forVisionTasks(base+'/wasm');
+  const hands=await HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},runningMode:'VIDEO',numHands:1});
+  video.srcObject=await navigator.mediaDevices.getUserMedia({video:true});
+  video.hidden=false;await video.play();
+  let held=0,fired=false;
+  const loop=()=>{
+   const p=hands.detectForVideo(video,performance.now()).landmarks[0];
+   let gun=false;
+   if(p){
+    const d=(a,b)=>Math.hypot(p[a].x-p[b].x,p[a].y-p[b].y);
+    const open=(tip,joint)=>d(tip,0)>d(joint,0)*1.15;
+    gun=open(8,6)&&!open(12,10)&&!open(16,14)&&!open(20,18)&&d(4,5)>d(0,5)*.4;
+   }
+   held=gun?held+1:0;
+   if(!gun)fired=false;
+   if(held>6&&!fired){fired=true;$('bang').click()}
+   status.textContent=!p?'Show me your hand':gun?'Finger gun seen!':'I see your hand. Make a finger gun.';
+   requestAnimationFrame(loop);
+  };
+  loop();
+ }catch(e){status.textContent='Camera failed: '+e.message;$('cam').disabled=false}
+};
+</script></body></html>
