@@ -37,6 +37,7 @@ input{background:var(--body);color:#163c46;flex:1;min-width:0}
 @keyframes s{to{transform:rotate(1440deg)}}
 @keyframes j{50%{transform:translateY(-45px)}}
 @keyframes n{25%{transform:translateX(-12px)}75%{transform:translateX(12px)}}
+.arm,#belly{fill:#2b3a67}.foot{fill:#1f2a44}
 </style></head><body><main>
 <h2 style="margin:0 0 10px">Made by Mr Engr Awais Zulfiqar</h2>
 <p id="say" aria-live="polite">Hi, I’m Awzibo! I have been made by Mr Engr Awais Zulfiqar. Rub my tummy, or say hello.</p>
@@ -46,7 +47,7 @@ input{background:var(--body);color:#163c46;flex:1;min-width:0}
 <rect class="foot" x="68" y="196" width="24" height="36" rx="10"/><rect class="foot" x="108" y="196" width="24" height="36" rx="10"/>
 <rect class="arm l" x="30" y="132" width="24" height="52" rx="12"/><rect class="arm r" x="146" y="132" width="24" height="52" rx="12"/>
 <rect id="belly" x="52" y="122" width="96" height="84" rx="34"/>
-<circle cx="100" cy="164" r="14" fill="var(--accent)"/>
+<g pointer-events="none" stroke-width="3"><path fill="#fff" d="M80 124L100 178L120 124Z"/><path fill="#d62839" d="M95 130h10l-3 8 6 26-8 12-8-12 6-26z"/><path fill="none" d="M80 124l8 30 12 24 12-24 8-30"/><circle cx="100" cy="192" r="4" fill="var(--accent)"/></g>
 <g class="head"><circle cx="34" cy="84" r="14" fill="var(--accent)"/><circle cx="166" cy="84" r="14" fill="var(--accent)"/><rect x="34" y="38" width="132" height="92" rx="40"/>
 <rect x="50" y="52" width="100" height="64" rx="28" fill="var(--face)"/>
 <g stroke="none" fill="var(--eye)"><circle class="eye" cx="78" cy="78" r="9"/><circle class="eye" cx="122" cy="78" r="9"/><rect id="mouth" x="88" y="96" width="24" height="6" rx="3"/><g fill="#ff8fab"><circle cx="66" cy="98" r="6"/><circle cx="134" cy="98" r="6"/></g></g></g>
@@ -54,9 +55,6 @@ input{background:var(--body);color:#163c46;flex:1;min-width:0}
 <div class="row"><button data-do="dance">💃 Dance</button><button data-do="sing">🎵 Sing</button><button data-do="spin">🌀 Spin</button></div>
 <div class="row"><button id="bang">👉 Bang!</button><button id="mic">🎤 Talk to me</button></div>
 <div class="row"><input id="text" placeholder="Type to Awzibo" aria-label="Message to Awzibo"><button id="send">Send</button></div>
-<div class="row"><button id="cam">📷 Turn on camera</button></div>
-<p id="status" aria-live="polite"></p>
-<video id="video" muted playsinline style="width:160px;transform:scaleX(-1);border-radius:12px" hidden></video>
 </main>
 <script>
 const $=id=>document.getElementById(id),svg=$('svg');
@@ -131,34 +129,5 @@ $('mic').onclick=()=>{
  const no=()=>speak('I can’t hear you here. Please type instead.');
  if(!R)return no();
  try{const r=new R();r.onresult=e=>reply(e.results[0][0].transcript);r.onerror=no;r.start();$('say').textContent='Listening…'}catch(e){no()}
-};
-</script><script type="module">
-const $=id=>document.getElementById(id),video=$('video'),status=$('status');
-$('cam').onclick=async()=>{
- $('cam').disabled=true;status.textContent='Starting camera…';
- try{
-  const base='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
-  const {FilesetResolver,HandLandmarker}=await import(base+'/vision_bundle.mjs');
-  const files=await FilesetResolver.forVisionTasks(base+'/wasm');
-  const hands=await HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},runningMode:'VIDEO',numHands:1});
-  video.srcObject=await navigator.mediaDevices.getUserMedia({video:true});
-  video.hidden=false;await video.play();
-  let held=0,fired=false;
-  const loop=()=>{
-   const p=hands.detectForVideo(video,performance.now()).landmarks[0];
-   let gun=false;
-   if(p){
-    const d=(a,b)=>Math.hypot(p[a].x-p[b].x,p[a].y-p[b].y);
-    const open=(tip,joint)=>d(tip,0)>d(joint,0)*1.15;
-    gun=open(8,6)&&!open(12,10)&&!open(16,14)&&!open(20,18)&&d(4,5)>d(0,5)*.4;
-   }
-   held=gun?held+1:0;
-   if(!gun)fired=false;
-   if(held>6&&!fired){fired=true;$('bang').click()}
-   status.textContent=!p?'Show me your hand':gun?'Finger gun seen!':'I see your hand. Make a finger gun.';
-   requestAnimationFrame(loop);
-  };
-  loop();
- }catch(e){status.textContent='Camera failed: '+e.message;$('cam').disabled=false}
 };
 </script></body></html>
